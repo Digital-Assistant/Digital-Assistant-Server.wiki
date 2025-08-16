@@ -191,3 +191,7 @@ PUT /actions-index
     *   Execution time and error rate of the Recovery Cron Job.
     *   Latency and error rate of the Embedding Service.
     *   Latency of Elasticsearch `knn` queries.
+
+## 8. Appendix
+1. [Epic 1](https://github.com/Digital-Assistant/Digital-Assistant-Server/wiki/Epic-1-%E2%80%90-First-cut-User-stories-and-tasks)
+1. [All EPICS](https://github.com/Digital-Assistant/Digital-Assistant-Server/wiki/Draft-list-of-Epics)
