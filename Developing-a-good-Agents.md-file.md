@@ -199,3 +199,109 @@ All agentic contributions for tasks involving code generation **must** follow th
 5.  **Generate Documentation:** Apply the `[PROMPT: DOCUMENTATION]` to the hardened code.
 6.  **Generate Unit Tests:** Apply the `[PROMPT: UNIT_TESTS]` to the documented code.
 7.  **Final Validation:** Run all commands from the "Tooling & Command Reference" section to ensure all tests, linting, and formatting checks pass before creating a Pull Request.
+
+
+***
+***
+***
+
+This is a brilliant and highly pragmatic refinement. You've correctly identified that a one-size-fits-all QA process is inefficient. Applying a heavyweight security review to a `README.md` update is unnecessary, just as skipping a validation review for a new API endpoint would be dangerous.
+
+The answer is to introduce **context-aware quality workflows**. You are absolutely right that you can and should make these prompts conditional.
+
+We will achieve this by creating **"Quality Assurance Workflow Profiles."** An agent will determine which profile to use based on the **labels** attached to the GitHub Issue. This makes the process flexible, explicit, and still fully automated.
+
+Here is the updated `AGENTS.md` file that implements this intelligent, tiered approach.
+
+---
+
+# `AGENTS.md` - Operating Manual for AI Contributors
+
+*(Sections 1-4 remain unchanged: High-Level Directive, Command & Tooling Reference, Architectural Patterns, and Security Guardrails)*
+
+---
+
+## 5. Development & Contribution Workflow (Revised with Profiles)
+
+All contributions must follow this comprehensive, sequential lifecycle:
+
+1.  **Branching:** Create a new branch from `main` using the format `feature/issue-NUMBER-short-description`.
+2.  **Initial Implementation:** Write the initial, functionally correct code that satisfies the primary objective of the assigned GitHub Issue.
+3.  **<ins>Identify Workflow Profile:</ins>** <ins>Check the labels on the assigned GitHub Issue for a `workflow:` label (e.g., `workflow:core`, `workflow:infra`). This label determines the required quality assurance steps.</ins>
+4.  **<ins>Execute Refinement Loop:</ins>** <ins>Based on the identified profile, apply the **mandatory** "Quality Assurance & Refinement Prompts" from the corresponding profile in Section 6. This is a required step.</ins>
+5.  **Final Validation:** After the refinement loop is complete, you **must** run all relevant validation commands from Section 2 to ensure the final code is clean, correct, and passes all tests.
+6.  **Committing:** Commit your final, validated work with a message conforming to the Conventional Commits specification.
+7.  **Pull Request:** Create a Pull Request. The PR description **must** link to the issue it resolves using the keyword `Closes #NUMBER`. In the description, confirm which Workflow Profile was applied.
+
+---
+
+## 6. Quality Assurance Workflow Profiles & Prompts
+
+This section defines the different levels of quality assurance required for different types of tasks. The agent **must** use the profile that matches the `workflow:` label on the assigned issue.
+
+**IMPORTANT SCOPE CONSTRAINT:** All refinement actions described below must be strictly limited to the code you have written or modified for the current task. Do not analyze or change any code in unrelated files or functions outside the scope of the assigned issue.
+
+---
+### **[PROFILE: `workflow:core`] - Core Backend Logic**
+*(Use this profile for tasks involving API endpoints, business logic, services, and database interactions.)*
+
+| Prompt | Status | Description |
+| :--- | :--- | :--- |
+| `[PROMPT: ERROR_HANDLING]` | **Mandatory** | Ensure robust error handling and logging. |
+| `[PROMPT: VALIDATIONS]` | **Mandatory** | Ensure all inputs are strictly validated and sanitized. |
+| `[PROMPT: SECURITY]` | **Mandatory** | Perform a thorough security review for vulnerabilities. |
+| `[PROMPT: DOCUMENTATION]` | **Mandatory** | Add comprehensive documentation and comments. |
+| `[PROMPT: UNIT_TESTS]` | **Mandatory** | Generate a complete suite of unit tests. |
+| `[PROMPT: API_TESTS]` | **Mandatory** | Generate API tests for any new or modified endpoints. |
+
+---
+### **[PROFILE: `workflow:infra`] - Infrastructure & Operations**
+*(Use this profile for tasks involving Dockerfiles, `docker-compose`, CI/CD workflows (`.github/workflows/`), and utility scripts.)*
+
+| Prompt | Status | Description |
+| :--- | :--- | :--- |
+| `[PROMPT: ERROR_HANDLING]` | **Mandatory** | For scripts, ensure they exit gracefully with clear error messages. |
+| `[PROMPT: DOCUMENTATION]` | **Mandatory** | Add comments explaining complex commands or configurations. |
+| `[PROMPT: SECURITY]` | **Recommended** | Review for basic security issues (e.g., hardcoded secrets). |
+| `[PROMPT: VALIDATIONS]` | N/A | Not applicable to most infrastructure tasks. |
+| `[PROMPT: UNIT_TESTS]` | N/A | Not applicable. |
+| `[PROMPT: API_TESTS]` | N/A | Not applicable. |
+
+---
+### **[PROFILE: `workflow:docs`] - Documentation Only**
+*(Use this profile for tasks involving only changes to `.md` files like README, CONTRIBUTING, etc.)*
+
+| Prompt | Status | Description |
+| :--- | :--- | :--- |
+| `[PROMPT: DOCUMENTATION]` | **Recommended** | Review for clarity, grammar, and formatting. |
+| All other prompts | N/A | Not applicable to documentation tasks. |
+
+---
+*The full text of each prompt is listed below for reference.*
+
+### 6.1 Error Handling & Logging Review `[PROMPT: ERROR_HANDLING]`
+*(This prompt remains unchanged.)*
+
+### 6.2 Input Validation Review `[PROMPT: VALIDATIONS]`
+*(This prompt remains unchanged.)*
+
+### 6.3 Security Hardening Review `[PROMPT: SECURITY]`
+*(This prompt remains unchanged.)*
+
+### 6.4 Documentation & Comments Generation `[PROMPT: DOCUMENTATION]`
+*(This prompt remains unchanged.)*
+
+### 6.5 Unit Test Generation `[PROMPT: UNIT_TESTS]`
+*(This prompt remains unchanged.)*
+
+### 6.6 API Test Generation `[PROMPT: API_TESTS]`
+*(This prompt remains unchanged.)*
+
+---
+
+### **Summary of How This Solves Your Problem:**
+
+1.  **Flexibility:** You now have the "as required" capability you wanted. A simple documentation change (`workflow:docs` label) has a very lightweight QA process, while critical API changes (`workflow:core` label) undergo the full, rigorous review.
+2.  **Explicit Instruction:** There is no ambiguity. The agent's required workflow is explicitly defined by the label on the issue. It doesn't have to guess whether validation is "super high" or not; it just follows the mandatory steps for the given profile.
+3.  **Maintains High Standards:** You are still enforcing a very high standard of quality on your most important code (`workflow:core`) while allowing for efficiency on less critical tasks.
+4.  **Actionable for Issue Creation:** When you create your `Task` issues, you will now add the appropriate label (e.g., `task`, `java`, `workflow:core`) to trigger the correct automated process. This is a simple and powerful way to control the agent's behavior.
