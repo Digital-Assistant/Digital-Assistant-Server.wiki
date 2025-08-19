@@ -1,3 +1,147 @@
+This is the perfect next question. You've created a useful tool, and now you want to integrate it into your permanent workflow so it's always available.
+
+The Gemini CLI is designed for exactly this kind of customization. You can persist tools by placing them in a specific configuration directory.
+
+Here is the complete guide on how to do this.
+
+---
+
+### **The Mechanism: The `axtools` Configuration Directory**
+
+The Gemini CLI is built on a framework called `axtools`. This framework looks for custom tools and configurations in a special directory in your user's home folder. By placing your Python tool file there, the CLI will automatically load it every time you start a sandbox session.
+
+The directory is: `~/.config/axtools/`
+
+Inside this directory, there are two important subdirectories:
+*   `tools/`: Any Python (`.py`) file you place here will be loaded as a custom tool.
+*   `prompts/`: Any text (`.txt`) file you place here can be loaded as a reusable prompt.
+
+### **Step-by-Step Guide to Persisting Your Tool**
+
+Let's make your `fetch_github_issue` tool a permanent part of your Gemini CLI.
+
+#### **Step 1: Create the Tools Directory**
+
+Open your terminal on Manjaro and run the following command. The `-p` flag ensures that it creates the parent directories if they don't exist and doesn't complain if they already do.
+
+```bash
+mkdir -p ~/.config/axtools/tools
+```
+
+#### **Step 2: Create the Python Tool File**
+
+Now, create a new Python file inside that directory. Let's call it `github_tools.py`. You can use your favorite text editor, like `nano`, `vim`, or VS Code.
+
+```bash
+nano ~/.config/axtools/tools/github_tools.py
+```
+
+#### **Step 3: Add Your Tool's Code to the File**
+
+Copy and paste the following code into the `github_tools.py` file. Note that we've moved the `import` statements to the top of the file, which is standard practice for Python modules.
+
+```python
+# ~/.config/axtools/tools/github_tools.py
+
+import requests
+import json
+from google.generativeai.notebook import tool
+
+@tool
+def fetch_github_issue(
+    owner: str,
+    repo: str,
+    issue_number: int
+):
+  """
+  Fetches the details of a specific issue from a GitHub repository.
+
+  Args:
+    owner: The owner of the repository (e.g., 'Digital-Assistant').
+    repo: The name of the repository (e.g., 'Digital-Assistant-Server').
+    issue_number: The number of the issue to fetch.
+  """
+  url = f"https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}"
+  headers = {
+      "Accept": "application/vnd.github.v3+json"
+  }
+  
+  try:
+    response = requests.get(url, headers=headers)
+    response.raise_for_status() # Raise an exception for bad status codes (4xx or 5xx)
+    issue_data = response.json()
+    # Return a summary of the issue
+    return json.dumps({
+        "title": issue_data.get("title"),
+        "author": issue_data.get("user", {}).get("login"),
+        "state": issue_data.get("state"),
+        "labels": [label.get("name") for label in issue_data.get("labels", [])],
+        "body_preview": issue_data.get("body", "")[:200] + "..."
+    }, indent=2)
+  except requests.exceptions.HTTPError as e:
+    return f"Error: Could not fetch issue. Status code: {e.response.status_code}. Message: {e.response.text}"
+  except Exception as e:
+    return f"An unexpected error occurred: {e}"
+
+```
+Save the file and exit the editor (in `nano`, that's `Ctrl+X`, then `Y`, then `Enter`).
+
+#### **Step 4: Verify the Tool is Loaded**
+
+Now, the magic happens. Close your current Gemini CLI session if you have one open. Start a new one with the sandbox enabled.
+
+```bash
+gemini --sandbox
+```Inside the new session, you can verify that your tool was loaded by using the built-in `//tools` command:
+
+```
+>>> //tools
+```
+The output should now list your custom tool:
+```
+Tools available in the current session:
+- fetch_github_issue(owner: str, repo: str, issue_number: int)
+```
+
+#### **Step 5: Use Your Persisted Tool**
+
+You can now use the tool directly in any new sandbox session without ever having to paste its code again.
+
+```
+>>> Get the details for issue #41 in the Digital-Assistant/Digital-Assistant-Server repo.
+```
+The Gemini model will find your persisted `fetch_github_issue` tool, understand how to use it, and execute it to get your answer.
+
+---
+
+### **Critical Next Step: Managing Dependencies**
+
+Your tool has a dependency: the `requests` library. By default, the sandbox might not have this library installed. You need to tell the Gemini CLI to install it.
+
+You do this by editing the main configuration file.
+
+1.  **Open the config file:**
+    ```bash
+    nano ~/.config/axtools/config.toml
+    ```
+2.  **Add the `pip_packages` section:** If the file is empty or doesn't have this section, add the following lines. This tells the sandbox to automatically `pip install requests` every time it starts.
+
+    ```toml
+    [sandbox]
+    # A list of pip packages to install in the sandbox environment.
+    pip_packages = [
+      "requests"
+    ]
+    ```
+3.  **Save the file.**
+
+Now your setup is complete and robust. Every time you start `gemini --sandbox`, it will have a clean environment with `requests` installed and your `fetch_github_issue` tool ready to go.
+
+
+***
+***
+***
+
 This is a brilliant and insightful question. You have correctly deduced that giving the agent access to the full `gh` CLI would be far more powerful than a single-purpose Python function.
 
 The answer is nuanced but leads to a much more capable solution:
